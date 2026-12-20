@@ -1,0 +1,296 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import quiz from '../../data/quiz/concepts.json';
+
+const ROUND_SIZE = 10;
+---
+
+<BaseLayout title="Quiz" description={quiz.description}>
+  <div class="container quiz">
+    <header class="page-header">
+      <p class="eyebrow">Study</p>
+      <h1>Quiz</h1>
+      <p class="page-description">{quiz.title} · 한 번에 {ROUND_SIZE}문항 (전체 {quiz.questions.length}문항)</p>
+    </header>
+    <noscript>이 퀴즈는 JavaScript가 필요합니다.</noscript>
+
+    <section id="round" data-size={ROUND_SIZE} hidden aria-labelledby="question">
+      <div class="meta">
+        <strong id="position"></strong>
+        <span id="category"></span>
+      </div>
+      <h2 id="question" tabindex="-1"></h2>
+      <div id="options"></div>
+      <template id="option">
+        <button type="button" class="option">
+          <span class="number" aria-hidden="true"></span>
+          <span class="label"></span>
+          <strong class="mark"></strong>
+        </button>
+      </template>
+      <div aria-live="polite" aria-atomic="true">
+        <div id="feedback" hidden>
+          <h3 id="verdict"></h3>
+          <p id="answer"></p>
+        </div>
+      </div>
+      <button type="button" id="next" class="primary" hidden>다음 문제</button>
+    </section>
+
+    <section id="results" hidden aria-labelledby="result-title">
+      <h2 id="result-title" tabindex="-1">퀴즈 결과</h2>
+      <table>
+        <caption class="sr-only">전체 및 분야별 퀴즈 결과</caption>
+        <thead><tr>
+          <th scope="col">분야</th>
+          <th scope="col">맞힌 수 / 문항 수</th>
+        </tr></thead>
+        <tbody id="scores"></tbody>
+      </table>
+      <div class="result-actions">
+        <button id="next-round" type="button" class="primary">다음 {ROUND_SIZE}문항</button>
+        <button id="review-wrong" type="button" hidden>틀린 문항만 다시 풀기</button>
+      </div>
+    </section>
+  </div>
+</BaseLayout>
+
+<script>
+  import quiz from '../../data/quiz/concepts.json';
+
+  function shuffle<T>(items: T[]) {
+    const copy = [...items];
+    for (let i = copy.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [copy[i], copy[j]] = [copy[j], copy[i]];
+    }
+    return copy;
+  }
+
+  const DECK_KEY = 'quiz:concepts:decks';
+
+  function createRoundPicker(data: typeof quiz, roundSize: number) {
+    const PER_CATEGORY = roundSize / data.categories.length;
+    const pools = data.categories.map(category => data.questions.filter(q => q.category === category));
+    const byId = new Map(data.questions.map(q => [q.id, q]));
+    // Compare membership independently of the question order in the source file.
+    const signature = JSON.stringify(pools.map((pool, i) =>
+      [data.categories[i], pool.map(q => q.id).sort()]
+    ));
+
+    function loadDecks(): string[][] | null {
+      try {
+        const raw = sessionStorage.getItem(DECK_KEY);
+        if (!raw) return null;
+        const saved = JSON.parse(raw);
+        if (saved?.signature !== signature || !Array.isArray(saved.decks)
+          || saved.decks.length !== pools.length) return null;
+
+        const ids = new Set<string>();
+        for (const [i, deck] of saved.decks.entries()) {
+          if (!Array.isArray(deck) || deck.length < PER_CATEGORY) return null;
+          for (const id of deck) {
+            if (ids.has(id) || byId.get(id)?.category !== data.categories[i]) return null;
+            ids.add(id);
+          }
+        }
+        return saved.decks;
+      } catch {
+        return null;
+      }
+    }
+
+    const saved = loadDecks();
+    const decks = saved ?? pools.map(pool => shuffle(pool.map(q => q.id)));
+
+    function saveDecks() {
+      try {
+        sessionStorage.setItem(DECK_KEY, JSON.stringify({ signature, decks }));
+      } catch { /* Keep using the decks in memory when storage is unavailable. */ }
+    }
+
+    // Preserve the first draw across reloads before any round has finished.
+    if (!saved) saveDecks();
+    return {
+      draw() {
+        const ids = decks.flatMap(deck => deck.slice(0, PER_CATEGORY));
+        return shuffle(ids.map(id => byId.get(id)!));
+      },
+      finish() {
+        decks.forEach((deck, i) => {
+          deck.splice(0, PER_CATEGORY);
+          // Keep leftover IDs at the front and prepare the next round before saving.
+          if (deck.length < PER_CATEGORY) {
+            const refill = pools[i].map(q => q.id).filter(id => !deck.includes(id));
+            deck.push(...shuffle(refill));
+          }
+        });
+        saveDecks();
+      },
+    };
+  }
+
+  // Use text nodes for every string, including the contents of inline code.
+  function write(target: Element, text: string) {
+    target.replaceChildren();
+    for (const [i, part] of text.split(/\x60([^\x60]+)\x60/g).entries()) {
+      if (i % 2) {
+        const code = document.createElement('code');
+        code.textContent = part;
+        target.append(code);
+      } else {
+        target.append(document.createTextNode(part));
+      }
+    }
+  }
+
+  function startQuiz(
+    data: typeof quiz,
+    picker: ReturnType<typeof createRoundPicker>,
+    review?: typeof quiz.questions,
+  ) {
+    const el = (id: string) => document.getElementById(id)!;
+    const template = document.querySelector<HTMLTemplateElement>('#option')!;
+    const questions = review ? shuffle(review) : picker.draw();
+    const correct = new Set<string>();
+    let index = 0;
+
+    // Keep the counter and the whole question on screen when moving on.
+    function focusQuestion() {
+      el('question').focus({ preventScroll: true });
+      el('position').scrollIntoView({ block: 'nearest' });
+    }
+
+    function showQuestion() {
+      const item = questions[index];
+      el('position').textContent = `${index + 1} / ${questions.length}`;
+      el('category').textContent = item.category;
+      write(el('question'), item.question);
+      el('options').replaceChildren();
+      el('feedback').hidden = true;
+      el('next').hidden = true;
+
+      function explain(title: string, answer: string) {
+        el('verdict').textContent = title;
+        write(el('answer'), answer);
+        el('feedback').hidden = false;
+      }
+
+      // Bring the explanation and the next button into view; show the start first when both do not fit.
+      function showFeedback() {
+        const fits = el('next').getBoundingClientRect().bottom - el('feedback').getBoundingClientRect().top < window.innerHeight;
+        const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        (fits ? el('next') : el('feedback')).scrollIntoView({
+          block: fits ? 'nearest' : 'start',
+          behavior: reduced ? 'auto' : 'smooth',
+        });
+      }
+
+      const options = shuffle(item.options.map((text, original) => ({ text, original })));
+      const answer = options.findIndex(option => option.original === item.answer);
+      const buttons = options.map(({ text }, i) => {
+        const button = template.content.querySelector('button')!.cloneNode(true) as HTMLButtonElement;
+        button.querySelector('.number')!.textContent = String(i + 1);
+        write(button.querySelector('.label')!, text);
+        button.onclick = () => {
+          for (const option of buttons) option.disabled = true;
+          const right = buttons[answer];
+          right.classList.add('correct');
+          right.querySelector('.mark')!.textContent = '정답';
+          if (i !== answer) {
+            button.classList.add('wrong');
+            button.querySelector('.mark')!.textContent = '고른 답';
+          }
+          explain(i === answer ? '정답입니다.' : `오답입니다. 정답은 ${answer + 1}번입니다.`, item.explanation);
+          if (i === answer) correct.add(item.id);
+          el('next').hidden = false;
+          showFeedback();
+        };
+        return button;
+      });
+      el('options').append(...buttons);
+    }
+
+    function showResults() {
+      el('round').hidden = true;
+      el('scores').replaceChildren();
+      for (const category of [null, ...data.categories]) {
+        const items = questions.filter(q => category === null || q.category === category);
+        if (!items.length) continue;
+        const row = document.createElement('tr');
+        const label = document.createElement('th');
+        label.scope = 'row';
+        label.textContent = category ?? '전체';
+        row.append(label);
+        const count = items.filter(q => correct.has(q.id)).length;
+        row.insertCell().textContent = `${count} / ${items.length}`;
+        el('scores').append(row);
+      }
+      if (!review) picker.finish();
+      const wrong = questions.filter(q => !correct.has(q.id));
+      el('review-wrong').hidden = wrong.length === 0;
+      el('review-wrong').onclick = () => {
+        startQuiz(data, picker, wrong);
+        focusQuestion();
+      };
+      el('results').hidden = false;
+      el('result-title').focus();
+    }
+
+    el('next').onclick = () => {
+      if (++index === questions.length) return showResults();
+      showQuestion();
+      focusQuestion();
+    };
+    el('next-round').onclick = () => {
+      startQuiz(data, picker);
+      focusQuestion();
+    };
+    el('results').hidden = true;
+    el('round').hidden = false;
+    showQuestion();
+  }
+
+  const size = Number(document.getElementById('round')!.dataset.size);
+  const picker = createRoundPicker(quiz, size);
+  startQuiz(quiz, picker);
+  window.addEventListener('pageshow', event => {
+    if (event.persisted) startQuiz(quiz, picker);
+  });
+</script>
+
+<style>
+  .quiz { max-width: 48rem; }
+  .page-description { margin-bottom: 0; }
+  section { border-top: 1px solid var(--line); padding-top: 1.5rem; }
+  .meta { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; color: var(--muted); font-size: 0.9rem; align-items: center; }
+  .meta strong, .number { font-family: var(--mono); color: var(--accent); }
+  h2 { font-size: clamp(1.2rem, 3vw, 1.5rem); line-height: 1.55; margin: 1rem 0 1.5rem; }
+  .quiz :global(code) { font-family: var(--mono); font-size: 0.95em; overflow-wrap: anywhere; }
+  #options { display: grid; gap: 0.65rem; }
+  button { color: var(--text); background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 0.7rem 1rem; }
+  button:enabled:hover { border-color: var(--accent); background: var(--soft); }
+  button:disabled { opacity: 1; cursor: default; }
+  .option { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0.8rem; align-items: center; width: 100%; text-align: left; overflow-wrap: anywhere; }
+  .mark { font-size: 0.85rem; }
+  .mark:empty { display: none; }
+  .correct { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+  .wrong { border: 2px dashed var(--text); }
+  .primary { color: var(--bg); background: var(--accent); border-color: var(--accent); }
+  .primary:enabled:hover { color: var(--accent); background: var(--accent-soft); }
+  #feedback { margin-top: 1.5rem; padding: 1.25rem; background: var(--soft); border-radius: 6px; }
+  h3 { margin-bottom: 0.5rem; font-size: 1rem; }
+  #answer { margin: 0; white-space: pre-line; }
+  #next, .result-actions { margin-top: 1.25rem; }
+  #next, #feedback, #position { scroll-margin-block: 1.5rem; }
+  .result-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+  table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+  table :global(:is(th, td)) { padding: 0.75rem 0.25rem; border-bottom: 1px solid var(--line); text-align: center; }
+  table :global(th:first-child) { text-align: left; }
+  tbody :global(tr:first-child) { background: var(--accent-soft); font-weight: 650; }
+  @media (max-width: 30rem) {
+    .page-header { padding-block: 1.5rem; }
+    .option { padding: 0.75rem; gap: 0.5rem; }
+    table { font-size: 0.9rem; }
+  }
+</style>

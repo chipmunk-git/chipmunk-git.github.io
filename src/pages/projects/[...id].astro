@@ -1,0 +1,17 @@
+---
+import { render } from 'astro:content';
+import ProjectLayout from '../../layouts/ProjectLayout.astro';
+import { getPublishedContent, postsForProject, type Project, type Post } from '../../lib/content';
+export async function getStaticPaths() {
+  const { projects, posts } = await getPublishedContent();
+  return projects.map((project) => ({ params: { id: project.id }, props: {
+    project,
+    relatedPosts: postsForProject(posts, project.id),
+    otherProjects: projects.filter((other) => other.id !== project.id).slice(0, 3),
+  } }));
+}
+interface Props { project: Project; relatedPosts: Post[]; otherProjects: Project[]; }
+const { project, relatedPosts, otherProjects } = Astro.props;
+const { Content, headings } = await render(project);
+---
+<ProjectLayout project={project} relatedPosts={relatedPosts} otherProjects={otherProjects} headings={headings}><Content /></ProjectLayout>

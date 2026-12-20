@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="544" height="164" viewBox="0 0 544 164" fill="none" role="img" aria-labelledby="title description">
+  <title id="title">시리얼 1바이트(8N1)의 신호 모양</title>
+  <desc id="description">신호선은 HIGH로 대기하다가 시작 비트(St) 동안 LOW로 내려간다. 이어서 데이터 8비트를 D0부터 D7까지 보내고, 정지 비트(Sp) 동안 다시 HIGH가 된다.</desc>
+  <rect width="544" height="164" fill="#eaf0eb"/>
+  <g fill="#f8faf7" stroke="#587c6f" stroke-width="2.5">
+    <rect x="150" y="36" width="38" height="56"/>
+    <rect x="188" y="36" width="38" height="56"/>
+    <rect x="226" y="36" width="38" height="56"/>
+    <rect x="264" y="36" width="38" height="56"/>
+    <rect x="302" y="36" width="38" height="56"/>
+    <rect x="340" y="36" width="38" height="56"/>
+    <rect x="378" y="36" width="38" height="56"/>
+    <rect x="416" y="36" width="38" height="56"/>
+  </g>
+  <g stroke="#587c6f" stroke-width="2.5" stroke-linejoin="round">
+    <path d="M78 36H112V92H150"/>
+    <path d="M454 36H526"/>
+  </g>
+  <path d="M492 40V92" stroke="#a3b8ac" stroke-width="1.5" stroke-dasharray="4 4"/>
+  <g stroke="#a3b8ac" stroke-width="2">
+    <path d="M115 104V112H147V104"/>
+    <path d="M153 104V112H451V104"/>
+    <path d="M457 104V112H489V104"/>
+  </g>
+  <g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif" font-size="22" text-anchor="middle" fill="#285e50">
+    <text x="16" y="43" font-size="20" text-anchor="start" fill="#4e685b">HIGH</text>
+    <text x="16" y="99" font-size="20" text-anchor="start" fill="#4e685b">LOW</text>
+    <text x="131" y="72">St</text>
+    <text x="169" y="72">D0</text>
+    <text x="207" y="72">D1</text>
+    <text x="245" y="72">D2</text>
+    <text x="283" y="72">D3</text>
+    <text x="321" y="72">D4</text>
+    <text x="359" y="72">D5</text>
+    <text x="397" y="72">D6</text>
+    <text x="435" y="72">D7</text>
+    <text x="473" y="72">Sp</text>
+    <text x="131" y="142" fill="#4e685b">시작 비트</text>
+    <text x="302" y="142" fill="#4e685b">데이터 8비트</text>
+    <text x="473" y="142" fill="#4e685b">정지 비트</text>
+  </g>
+</svg>

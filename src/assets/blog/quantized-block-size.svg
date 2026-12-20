@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="544" height="390" viewBox="0 0 544 390" fill="none" role="img" aria-labelledby="title description">
+  <title id="title">가중치 32개를 저장하는 크기 비교</title>
+  <desc id="description">막대 길이는 바이트 수에 비례한다. F16은 가중치 32개를 2바이트씩 저장해 64바이트다. q8_0는 배율 2바이트와 1바이트 정수 32개로 34바이트다. q5_1은 배율 2바이트, 최솟값 2바이트, 맨 위 1비트를 모은 4바이트, 아래 4비트를 모은 16바이트로 24바이트다.</desc>
+  <rect width="544" height="390" fill="#eaf0eb"/>
+  <g fill="#f8faf7">
+    <rect x="16" y="44" width="512" height="44"/>
+    <rect x="32" y="136" width="256" height="44"/>
+    <rect x="80" y="228" width="128" height="44"/>
+  </g>
+  <g fill="#285e50">
+    <rect x="16" y="136" width="16" height="44"/>
+    <rect x="16" y="228" width="16" height="44"/>
+    <rect x="16" y="294" width="18" height="18"/>
+  </g>
+  <g fill="#7fa394">
+    <rect x="32" y="228" width="16" height="44"/>
+    <rect x="212" y="294" width="18" height="18"/>
+  </g>
+  <g fill="#c2d3c9">
+    <rect x="48" y="228" width="32" height="44"/>
+    <rect x="16" y="326" width="18" height="18"/>
+  </g>
+  <g stroke="#587c6f" stroke-width="2">
+    <rect x="16" y="44" width="512" height="44"/>
+    <rect x="16" y="136" width="272" height="44"/>
+    <rect x="16" y="228" width="192" height="44"/>
+    <path d="M80 228V272"/>
+    <rect x="17" y="359" width="16" height="16" fill="#f8faf7"/>
+  </g>
+  <g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif" font-size="21" fill="#285e50">
+    <text x="16" y="32"><tspan font-weight="600">F16</tspan> (64바이트)</text>
+    <text x="16" y="124"><tspan font-weight="600">q8_0</tspan> (34바이트)</text>
+    <text x="16" y="216"><tspan font-weight="600">q5_1</tspan> (24바이트)</text>
+    <g text-anchor="middle">
+      <text x="272" y="73">가중치 32개, 2바이트씩</text>
+      <text x="160" y="165">정수 32개, 1바이트씩</text>
+      <text x="144" y="257">아래 4비트</text>
+    </g>
+    <g fill="#4e685b">
+      <text x="44" y="310">배율 (2바이트)</text>
+      <text x="240" y="310">최솟값 (2바이트)</text>
+      <text x="44" y="342">맨 위 1비트 32개 (4바이트)</text>
+      <text x="44" y="374">아래 4비트 32개 (16바이트)</text>
+    </g>
+  </g>
+</svg>

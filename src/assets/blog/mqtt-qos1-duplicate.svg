@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="544" height="410" viewBox="0 0 544 410" fill="none" role="img" aria-labelledby="title description">
+  <title id="title">QoS 1에서 같은 메시지를 두 번 받는 순서</title>
+  <desc id="description">위에서 아래로 시간이 흐른다. 브로커가 메시지를 보내고 받는 장치가 첫 번째로 받는다. 장치가 보낸 확인 응답(PUBACK)이 브로커에 닿기 전에 연결이 끊긴다. 장치가 다시 연결하면 브로커가 같은 메시지를 보내고, 장치는 두 번째로 받는다.</desc>
+  <rect width="544" height="410" fill="#eaf0eb"/>
+  <path d="M80 58V394M464 58V394" stroke="#a3b8ac" stroke-width="2"/>
+  <g fill="#f8faf7" stroke="#587c6f" stroke-width="2">
+    <rect x="16" y="16" width="128" height="42" rx="4"/>
+    <rect x="400" y="16" width="128" height="42" rx="4"/>
+  </g>
+  <rect x="16" y="212" width="512" height="42" rx="4" fill="#dde5df" stroke="#a3b8ac" stroke-width="2" stroke-dasharray="6 5"/>
+  <g stroke="#285e50" stroke-width="2">
+    <path d="M80 112H450"/>
+    <path d="M464 188H260" stroke-dasharray="6 5"/>
+    <path d="M230 178L250 198M250 178L230 198" stroke-width="3"/>
+    <path d="M464 304H94"/>
+    <path d="M80 356H450"/>
+  </g>
+  <path d="M463 112L449 105V119ZM81 304L95 297V311ZM463 356L449 349V363Z" fill="#285e50"/>
+  <g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif" font-size="21" fill="#285e50">
+    <g text-anchor="middle">
+      <g font-weight="600">
+        <text x="80" y="44">브로커</text>
+        <text x="464" y="44">받는 장치</text>
+      </g>
+      <text x="272" y="100">메시지 (PUBLISH)</text>
+      <text x="364" y="176">확인 응답 (PUBACK)</text>
+      <text x="272" y="240">연결 끊김</text>
+      <text x="272" y="292">다시 연결</text>
+      <text x="272" y="344">같은 메시지 (PUBLISH)</text>
+    </g>
+    <g text-anchor="end" fill="#4e685b">
+      <text x="450" y="140">첫 번째 받음</text>
+      <text x="450" y="384">두 번째 받음</text>
+    </g>
+  </g>
+</svg>
